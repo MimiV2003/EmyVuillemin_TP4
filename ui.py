@@ -1,25 +1,54 @@
 #UI tableau
 
-# #Import
-# import json
-# from maya import cmds
-# import maya.OpenMayaUI as omui
-# from shiboken6 import wrapInstance
-# from PySide6.QtCore import Qt
-# from PySide6.QtWidgets import (
-#     QWidget,
-#     QVBoxLayout,
-#     QHBoxLayout,
-#     QLabel,
-#     QDoubleSpinBox,
-#     QSlider,
-#     QPushButton
-# )
+#import
+import json
+import generator
+from maya import cmds
+import maya.OpenMayaUI as omui
+from shiboken6 import wrapInstance
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLabel,
+    QDoubleSpinBox,
+    QSlider,
+    QPushButton,
+    QDialog,
+    QSpinBox
+ )
 
+def maya_main_window():
+    pointer = omui.MQtUtil.mainWindow()
+    return wrapInstance(int(pointer), QWidget)
 
+class CakeGeneratorUI(QDialog):
+    def __init__(self, parent= maya_main_window()):
+        super().__init__(parent)
+        self.setWindowTitle("Générateur de gâteau")
+        self.setMinimumWidth(280)
 
+    def build_ui(self):
+        
+        layout = QVBoxLayout(self)
 
+        tier_layout = QHBoxLayout()
+        tier_label = QLabel("Nombre d'étages :")
+        self.tier_spin = QSpinBox()
+        self.tier_spin.setRange(1, 3)
+        self.tier_spin.setValue(3)
+        tier_layout.addWidget(tier_label)
+        tier_layout.addWidget(self.tier_combo)
+        layout.addLayout(tier_layout)
 
+        self.create_btn = QPushButton("Créer le gâteau")
+        self.create_btn.clicked.connect(self._on_create_clicked)
+        layout.addWidget(self.create_btn)
+
+    def _on_create_clicked(self):
+        tiers = self.tier_spin.value()
+        generator.build_cake(tiers=tiers)
 
 
 

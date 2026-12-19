@@ -9,6 +9,42 @@ import math
 #cmds.polySphere[0]
 #cmds.polyCube[0]
 
+
+#--------------------------------------------------------------------------------------------------------------------------------------
+#CREATION GATEAU
+#---------------------------------------------------------------------------------------------------------------------------------------
+#Fonction pour creer le gateau! De 1 a 3 etage
+def build_cake(tiers=1, base_radius=4.0, tier_height=1.5, radius_step=0.8, subdivisions=24):
+    tiers = max(1, min(3, int(tiers)))
+
+    grp_name = cmds.group(empty=True, name="Cake_GRP")
+    current_y = 0.0
+
+    cmds.undoInfo(openChunk=True)
+    try:
+        for i in range(tiers):
+            radius = max(0.5, base_radius - (i * radius_step))
+            cyl_transform, _ = cmds.polyCylinder(
+                name=f"Cake_Tier_{i + 1}",
+                radius=radius,
+                height=tier_height,
+                subdivisionsAxis=subdivisions,
+                subdivisionsHeight=1,
+                subdivisionsCaps=1,
+            )
+
+            # Placer la base de l'étage exactement sur current_y
+            cmds.setAttr(f"{cyl_transform}.translateY", current_y + (tier_height * 0.5))
+            cmds.parent(cyl_transform, grp_name)
+            current_y += tier_height
+    finally:
+        cmds.undoInfo(closeChunk=True)
+
+    cmds.select(grp_name, replace=True)
+    return grp_name
+#-----------------------------------------------------------------------------------------------------------------------------
+
+
 #Generer des cerises autour du gateau----------------------------------------------------------------------------------------
 def creer_cercle(nbr_copies=12, rayon=5.0, nom_groupe="cercle_copies"):
     
