@@ -8,10 +8,11 @@ import math
 #---------------------------------------------------------------------------------------------------------------------------------------
 
 #Fonction pour creer le gateau! De 1 a 3 etage dans un groupe
-def build_cake(tiers=1, base_radius=4.0, tier_height=1.5, radius_step=0.8, subdivisions=24):
+def build_cake(tiers=1, base_radius=4.0, tier_height=1.5, radius_step=0.8, subdivisions=24, cake_color=(0.95, 0.85, 0.72)):
     tiers = max(1, min(3, int(tiers)))
 
     current_y = 0.0
+    created_tiers = []
 
     cmds.undoInfo(openChunk=True)
     try:
@@ -32,6 +33,8 @@ def build_cake(tiers=1, base_radius=4.0, tier_height=1.5, radius_step=0.8, subdi
             cmds.setAttr(f"{cyl_transform}.translateY", current_y + (tier_height * 0.5))
             cmds.parent(cyl_transform, grp_name)
             current_y += tier_height
+
+        assign_lambert(created_tiers, "Cake_Cream", cake_color)
     finally:
         cmds.undoInfo(closeChunk=True)
 
