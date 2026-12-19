@@ -107,13 +107,26 @@ class CakeGeneratorUI(QDialog):
 
     def on_create_clicked(self):
         tiers = self.tier_spin.value()
+        edge_margin=0.25
+        cherries_radius=0.22
+        
         generator.build_cake(tiers=tiers)
 
         selected_cherry_tiers = self.get_selected_cherry_tiers()
         if selected_cherry_tiers:
-            generator.cerises_par_etage(
+            generator.cherries_per_tier(
                 tiers=tiers,
-                etages_cibles=selected_cherry_tiers,
+                edge_margin=edge_margin, 
+                target_floors=selected_cherry_tiers,
+                cherries_radius=cherries_radius,
+            )
+
+        if self.candle_cb.isChecked():
+            generator.candles_top_tier(
+                nbr_candles=self.candle_spin.value(),
+                tiers=tiers,
+                edge_margin=edge_margin,
+                cherries_radius=cherries_radius,
             )
 
 

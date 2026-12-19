@@ -18,11 +18,12 @@ import math
 def build_cake(tiers=1, base_radius=4.0, tier_height=1.5, radius_step=0.8, subdivisions=24):
     tiers = max(1, min(3, int(tiers)))
 
-    grp_name = cmds.group(empty=True, name="Cake_GRP")
     current_y = 0.0
 
     cmds.undoInfo(openChunk=True)
     try:
+        grp_name = cmds.group(empty=True, name="Cake_GRP")
+
         for i in range(tiers):
             radius = max(0.5, base_radius - (i * radius_step))
             cyl_transform, _ = cmds.polyCylinder(
