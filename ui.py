@@ -75,6 +75,7 @@ class CakeGeneratorUI(QDialog):
         self.candle_cb = QCheckBox("Candles (top tier)")
         self.candle_cb.setChecked(True)
 
+        #Choisir le nbr de bougie entre 1 et 12
         candle_label = QLabel("Count:")
         self.candle_spin = QSpinBox()
         self.candle_spin.setRange(1, 12)
@@ -109,7 +110,7 @@ class CakeGeneratorUI(QDialog):
         tiers = self.tier_spin.value()
         edge_margin=0.25
         cherries_radius=0.22
-        
+
         generator.build_cake(tiers=tiers)
 
         selected_cherry_tiers = self.get_selected_cherry_tiers()

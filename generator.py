@@ -3,13 +3,6 @@
 from maya import cmds
 import math
 
-
-#Fonction pour scale gateau
-#cmds.polyCylinder[0]
-#cmds.polySphere[0]
-#cmds.polyCube[0]
-
-
 #--------------------------------------------------------------------------------------------------------------------------------------
 #CREATION GATEAU
 #---------------------------------------------------------------------------------------------------------------------------------------
@@ -46,7 +39,8 @@ def build_cake(tiers=1, base_radius=4.0, tier_height=1.5, radius_step=0.8, subdi
     return grp_name
 #-----------------------------------------------------------------------------------------------------------------------------
 
-
+#---------------------------------------------------------------------------------------------------------------------------------
+#Creation de cerises sur chaque etage de gateau------------------------------------------------------------------------------------
 def cherries_per_tier(nbr_copies=12, tiers=3, base_radius=4.0, tier_height=1.5, radius_step=0.8, edge_margin=0.25, on_top=True, target_floors=None, cherries_radius=0.22, name="Cherries_Cake_GRP"):
 
     #Etage cible-----------------------------------------------------------
@@ -100,7 +94,9 @@ def cherries_per_tier(nbr_copies=12, tiers=3, base_radius=4.0, tier_height=1.5, 
         cmds.undoInfo(closeChunk=True)
 
     return create_copies
+#-----------------------------------------------------------------------------------------------------------------------
 
+#---------------------------------------------------------------------------------------------------------------------
 #Chandelle sur l etage le plus haut------------------------------------------------------------------------------------
 def candles_top_tier(nbr_candles=6, tiers=3, base_radius=4.0, tier_height=1.5, radius_step=0.8, edge_margin=0.25, cherries_radius=0.22, min_clearance=0.35, circle_radius=None, candle_width=0.16, candle_depth=0.16, candle_height=0.7, name="Candles_Cake_GRP"):
     
@@ -153,3 +149,27 @@ def candles_top_tier(nbr_candles=6, tiers=3, base_radius=4.0, tier_height=1.5, r
         cmds.undoInfo(closeChunk=True)
 
     return created_candles
+#-----------------------------------------------------------------------------------------------------------------------
+
+#---------------------------------------------------------------------------------------------------------------------
+#Mettre de la couleur sur les etages, les cerises et les chandelles---------------------------------------------------
+def create_lambert(name, color_rgb):
+    shader_name = f"{name}_MAT"
+    sg_name = f"{name}_SG"
+
+    if not cmds.objExists(shader_name):
+        shader_name = cmds.shadingNode("lambert", asShader=True, name=shader_name)
+    if not cmds.objExists(sg_name):
+        sg_name = cmds.sets(renderable=True, noSurfaceShader=True, empty=True, name=sg_name)
+        cmds.connectAttr(f"{shader_name}.outColor", f"{sg_name}.surfaceShader", force=True)
+        
+    cmds.setAttr(f"{shader_name}.color", color_rgb[0], color_rgb[1], color_rgb[2], type="double3")
+    return shader_name, sg_name
+
+
+def assign_lambert(transforms, name, color_rgb):
+    if not transforms:
+        return
+    _, sg = create_lambert(name, color_rgb)
+    cmds.sets(transforms, edit=True, forceElement=sg)    
+
