@@ -6,8 +6,8 @@ import generator
 from maya import cmds
 import maya.OpenMayaUI as omui
 from shiboken6 import wrapInstance
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor #Essai de mettre de la couleur sur le gateau
+from PySide6.QtCore import Qt, QTimer #Mettre l outil reactif en tout temps.
+from PySide6.QtGui import QColor #Essai de mettre de la couleur sur le gateau.
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -21,7 +21,10 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
  )
+#----------------------------------------------------------------------------------------------------------
 
+
+#Main window------------------------------------------------------------------------------------
 def maya_main_window():
     pointer = omui.MQtUtil.mainWindow()
     return wrapInstance(int(pointer), QWidget)
@@ -32,15 +35,27 @@ class CakeGeneratorUI(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Cake Generator")
         self.setMinimumWidth(280)
-        self.cake_color = (1.0, 1.0, 1.0)
+        self.setWindowFlags(self.windowFlags() | Qt.WindowStaysOnTopHint) #Mettre la fenetre au dessus de Maya
+
+        self.cake_color = (1.0, 1.0, 1.0)#Couleur automatique
         self.cherry_color = (1.0, 1.0, 1.0)
         self.candle_color = (1.0, 1.0, 1.0)
+
+        #Mettre outil en reactif
+        self.syncing = False
+        self.scene_job = None
+
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.setInterval(120)
+        self.timer.timeout.connect(self.on_create_clicked)
+        #----------------------------------------------------------------------------------------------------
 
     def build_ui(self):
         
         layout = QVBoxLayout(self)
-
         #------------------------------------------------------------------------------------
+
         #Premiere section--------------------------------------------------------------------
         #Etage a gateau-----------------------------------------------------------------------
         tier_layout = QHBoxLayout()
@@ -51,11 +66,10 @@ class CakeGeneratorUI(QDialog):
         tier_layout.addWidget(tier_label)
         tier_layout.addWidget(self.tier_spin)
         layout.addLayout(tier_layout)
-
         #------------------------------------------------------------------------------------------------------------
+
         #Deuxieme section--------------------------------------------------------------------------------------------
         #Mettre des cerises selon l etage choisi---------------------------------------------------------------------
-
         cherry_layout = QHBoxLayout ()
         cherry_layout.addWidget(QLabel("Cherries :"))
 
@@ -69,10 +83,8 @@ class CakeGeneratorUI(QDialog):
             cherry_layout.addWidget(cb)
 
         layout.addLayout(cherry_layout)
-
         #----------------------------------------------------------------------------------------------------------------------
 
-        #----------------------------------------------------------------------------------------------------------------------
         #Troisieme section-----------------------------------------------------------------------------------------------------
         #Mettre les bougies seulement sur le plus haut etage-------------------------------------------------------------------
 
@@ -115,6 +127,17 @@ class CakeGeneratorUI(QDialog):
         layout.addWidget(self.create_btn)
         #-------------------------------------------------------------------------------------------------------------
 
+        #Update changement dans window-------------------------------------------------------------------------------
+        self.tier_spin.valueChanged.connect(self.schedule_update)
+        self.candle_cb.toggled.connect(self.schedule_update)
+        self.candle_spin.valueChanged.connect(self.schedule_update)
+
+        for cb in self.cherry_checkboxes:
+            cb.toggled.connect(self.schedule_update)
+
+        self.scene_job = cmds.scriptJob(event=["NewSceneOpened", self.on_scene_changed])
+        #-------------------------------------------------------------------------------------------------------------
+
 
     #----------------------------------------------------------------------------------------------------------------    
     #Aide a bien placer les checkboxes des cerises-------------------------------------------------------------------
@@ -137,6 +160,8 @@ class CakeGeneratorUI(QDialog):
             if chosen.isValid():
                 rgb = (chosen.redF(), chosen.greenF(), chosen.blueF())
                 setattr(self, attr_name, rgb)
+                self.apply_shader_color_if_exists(attr_name)
+                self.schedule_update()
                 button.setToolTip(f"RGB: {rgb[0]:.2f}, {rgb[1]:.2f}, {rgb[2]:.2f}")
 
         button.clicked.connect(pick_color)
@@ -149,26 +174,64 @@ class CakeGeneratorUI(QDialog):
         edge_margin=0.25
         cherries_radius=0.22
 
-        generator.build_cake(tiers=tiers, cake_color=self.cake_color)
+        cmds.undoInfo(openChunk=True)
+        try:
+            for grp in ("Cake_GRP", "Cherries_Cake_GRP", "Candles_Cake_GRP"):
+                if cmds.objExists(grp):
+                    cmds.delete(grp)
 
-        selected_cherry_tiers = self.get_selected_cherry_tiers()
-        if selected_cherry_tiers:
-            generator.cherries_per_tier(
-                tiers=tiers,
-                edge_margin=edge_margin, 
-                target_floors=selected_cherry_tiers,
-                cherries_radius=cherries_radius,
-                cherry_color=self.cherry_color,
-            )
+            generator.build_cake(tiers=tiers, cake_color=self.cake_color)
 
-        if self.candle_cb.isChecked():
-            generator.candles_top_tier(
-                nbr_candles=self.candle_spin.value(),
-                tiers=tiers,
-                edge_margin=edge_margin,
-                cherries_radius=cherries_radius,
-                candle_color=self.candle_color,
-            )
+            selected_cherry_tiers = [t for t in self.get_selected_cherry_tiers() if t <= tiers]
+            if selected_cherry_tiers:
+                generator.cherries_per_tier(
+                    tiers=tiers,
+                    edge_margin=edge_margin, 
+                    target_floors=selected_cherry_tiers,
+                    cherries_radius=cherries_radius,
+                    cherry_color=self.cherry_color,
+                )
+
+            if self.candle_cb.isChecked():
+                generator.candles_top_tier(
+                    nbr_candles=self.candle_spin.value(),
+                    tiers=tiers,
+                    edge_margin=edge_margin,
+                    cherries_radius=cherries_radius,
+                    candle_color=self.candle_color,
+                )
+        finally:
+            cmds.undoInfo(closeChunk=True)
+    #--------------------------------------------------------------------------------
+
+
+    def schedule_update(self):
+        if not self.syncing:
+            self.timer.start()
+
+
+    def apply_shader_color_if_exists(self, attr_name):
+        shaders = {"cake_color": ("Cake_Cream_MAT", self.cake_color), "cherry_color": ("Cherry_Color_MAT", self.cherry_color), "candle_color": ("Candle_Wax_MAT", self.candle_color),}
+        mat, rgb = shaders.get(attr_name, (None, None))
+        if mat and cmds.objExists(mat):
+            cmds.setAttr(f"{mat}.color", rgb[0], rgb[1], rgb[2], type="double3")
+
+
+    def on_scene_changed(self):
+        self.timer.stop()
+        self.syncing = True
+        try:
+            self.tier_spin.setValue(3)
+        finally:
+            self.syncing = False
+
+
+    def closeEvent(self, event):
+        self.timer.stop()
+        if self.scene_job and cmds.scriptJob(exists=self.scene_job):
+            cmds.scriptJob(kill=self.scene_job, force=True)
+            self.scene_job = None
+        super().closeEvent(event)
 
 
 
