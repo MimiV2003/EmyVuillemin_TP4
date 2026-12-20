@@ -8,7 +8,7 @@ import math
 #---------------------------------------------------------------------------------------------------------------------------------------
 
 #Fonction pour creer le gateau! De 1 a 3 etage dans un groupe
-def build_cake(tiers=1, base_radius=4.0, tier_height=1.5, radius_step=0.8, subdivisions=24, cake_color=(0.95, 0.85, 0.72)):
+def build_cake(tiers=1, base_radius=4.0, tier_height=1.5, radius_step=0.8, subdivisions=24, cake_color=(1.0, 1.0, 1.0),): #Cake color en blanc pour default
     tiers = max(1, min(3, int(tiers)))
 
     current_y = 0.0
@@ -32,6 +32,7 @@ def build_cake(tiers=1, base_radius=4.0, tier_height=1.5, radius_step=0.8, subdi
             # Placer la base de l'étage exactement sur current_y
             cmds.setAttr(f"{cyl_transform}.translateY", current_y + (tier_height * 0.5))
             cmds.parent(cyl_transform, grp_name)
+            created_tiers.append(cyl_transform)
             current_y += tier_height
 
         assign_lambert(created_tiers, "Cake_Cream", cake_color)
@@ -44,7 +45,7 @@ def build_cake(tiers=1, base_radius=4.0, tier_height=1.5, radius_step=0.8, subdi
 
 #---------------------------------------------------------------------------------------------------------------------------------
 #Creation de cerises sur chaque etage de gateau------------------------------------------------------------------------------------
-def cherries_per_tier(nbr_copies=12, tiers=3, base_radius=4.0, tier_height=1.5, radius_step=0.8, edge_margin=0.25, on_top=True, target_floors=None, cherries_radius=0.22, name="Cherries_Cake_GRP"):
+def cherries_per_tier(nbr_copies=12, tiers=3, base_radius=4.0, tier_height=1.5, radius_step=0.8, edge_margin=0.25, on_top=True, target_floors=None, cherries_radius=0.22, name="Cherries_Cake_GRP", cherry_color=(1.0, 1.0, 1.0),):
 
     #Etage cible-----------------------------------------------------------
     tiers = max(1, min(3, int(tiers)))
@@ -93,6 +94,8 @@ def cherries_per_tier(nbr_copies=12, tiers=3, base_radius=4.0, tier_height=1.5, 
             else:
                 create_copies.extend(spheres_tier)
 
+        assign_lambert(create_copies, "Cherry_Color", cherry_color)
+
     finally:
         cmds.undoInfo(closeChunk=True)
 
@@ -101,7 +104,7 @@ def cherries_per_tier(nbr_copies=12, tiers=3, base_radius=4.0, tier_height=1.5, 
 
 #---------------------------------------------------------------------------------------------------------------------
 #Chandelle sur l etage le plus haut------------------------------------------------------------------------------------
-def candles_top_tier(nbr_candles=6, tiers=3, base_radius=4.0, tier_height=1.5, radius_step=0.8, edge_margin=0.25, cherries_radius=0.22, min_clearance=0.35, circle_radius=None, candle_width=0.16, candle_depth=0.16, candle_height=0.7, name="Candles_Cake_GRP"):
+def candles_top_tier(nbr_candles=6, tiers=3, base_radius=4.0, tier_height=1.5, radius_step=0.8, edge_margin=0.25, cherries_radius=0.22, min_clearance=0.35, circle_radius=None, candle_width=0.16, candle_depth=0.16, candle_height=0.7, name="Candles_Cake_GRP", candle_color=(1.0, 1.0, 1.0),):
     
     tiers = max(1, min(3, int(tiers)))
     tier_idx = tiers - 1
@@ -147,6 +150,8 @@ def candles_top_tier(nbr_candles=6, tiers=3, base_radius=4.0, tier_height=1.5, r
 
             parented = cmds.parent(body, root_group)
             created_candles.append(parented[0] if parented else body)
+
+        assign_lambert(created_candles, "Candle_Wax", candle_color)
 
     finally:
         cmds.undoInfo(closeChunk=True)
