@@ -2,12 +2,13 @@
 
 #import
 import json
-import generator
+#import generator
+from cake_generator import generator
 from maya import cmds
 import maya.OpenMayaUI as omui
 from shiboken6 import wrapInstance
-from PySide6.QtCore import Qt, QTimer #Mettre l outil reactif en tout temps.
-from PySide6.QtGui import QColor #Mettre de la couleur sur le gateau.
+from PySide6.QtCore import Qt, QTimer  # Mettre l outil reactif en tout temps.
+from PySide6.QtGui import QColor  # Mettre de la couleur sur le gateau.
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -18,7 +19,8 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QCheckBox,
     QColorDialog,
- )
+)
+
 #----------------------------------------------------------------------------------------------------------
 
 
@@ -216,6 +218,7 @@ class CakeGeneratorUI(QDialog):
             self.timer.start()
 
     #Appliquer couleur si il existe-------------------------------------------------------------------------------
+    #Met a jour immediatement la couleur
     def apply_shader_color_if_exists(self, attr_name):
         shaders = {"cake_color": ("Cake_Cream_MAT", self.cake_color), "cherry_color": ("Cherry_Color_MAT", self.cherry_color), "candle_color": ("Candle_Wax_MAT", self.candle_color),}
         mat, rgb = shaders.get(attr_name, (None, None))
@@ -223,20 +226,22 @@ class CakeGeneratorUI(QDialog):
             cmds.setAttr(f"{mat}.color", rgb[0], rgb[1], rgb[2], type="double3")
 
     #Scene changer------------------------------------------------------------------------------------------------
+    #Renitialise proprement interface lors d un changement de scene
     def on_scene_changed(self):
-        self.timer.stop()
+        self.timer.stop()#annule mise a jour
         self.syncing = True
         try:
-            self.tier_spin.setValue(3)
+            self.tier_spin.setValue(3)#remet nbr etage
         finally:
             self.syncing = False
 
     #Fermer--------------------------------------------------------------------------------------------
+    #Nettoie proprement les ressources maya
     def closeEvent(self, event):
         self.timer.stop()
         if self.scene_job and cmds.scriptJob(exists=self.scene_job):
             cmds.scriptJob(kill=self.scene_job, force=True)
-            self.scene_job = None
+            self.scene_job = None #efface reference
         super().closeEvent(event)
         #---------------------------------------------------------------------------------------------
 

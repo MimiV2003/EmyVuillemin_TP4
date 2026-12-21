@@ -1,10 +1,11 @@
 #EmyVuillemin TP4 --------------------------------------------------------------------------------------------------------------
 
 #Import
-import ui
-import generator
-from maya import cmds
 import importlib
+from maya import cmds
+#import generator
+#import ui
+from cake_generator import ui, generator
 importlib.reload(ui)
 importlib.reload(generator)
 #----------------------------------------------------------------------------------------------------------------------------
