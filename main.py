@@ -3,7 +3,6 @@
 #Import
 import ui
 import generator
-import random
 from maya import cmds
 import importlib
 importlib.reload(ui)
@@ -17,15 +16,11 @@ def main():
         tool_window.close()
     except Exception:
         pass
-    #tool_window = ui.Scaler()
     
     tool_window = ui.CakeGeneratorUI()
     tool_window.build_ui()
     
 
     tool_window.show()
-
-#Doit faire un ctrl + z ----------------------------------------------
-cmds.undoInfo(openChunk=True)
 
 main()

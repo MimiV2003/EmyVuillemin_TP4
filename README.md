@@ -1,13 +1,19 @@
-Note pour le TP4
+TP4 Emy Vuillemin
 
--Slider scale pour gateau :
-pour chaque objet
+#------------------------------------
+Explication de l'outil Cake Generator
+#------------------------------------
 
--Apparition de 1 à 3 étage de gateau :
+-Le fonctionnement de l'outil
+-Comment installer l'outil
 
--Limite de taille entre chaque étage :
+1.Le fonctionnement de l'outil
 
--Cocher pour mettre cerises et chandelles (Par etage) :
- Contour du gateau
+L'outil appelé "Cake Generator" est un outil pour creer rapidement un gâteau en modélisation (dans Maya 2026). 
+Premièrement, il y a le choix des étages du gâteaux (entre 1 à 3). 
+Deuxièmement, on peut mettre des cerises selon les étages à notre choix. 
+Troisièmement, on peut cliquer sur les 3 items nommées "Cake, Cherries, Candles" et selectionner une couleur de notre choix. 
+Finalement, on clique sur le bouton "Create the cake" pour confirmer la fabrication du gâteau! Après la création du gâteau, il est possible de reculer en arrière pour recommancer depuis le début et creer un nouveau gâteau.
 
--Si j'ai le temps, mettre couleur pour le gateau :
+2.Comment installer l'outil
+

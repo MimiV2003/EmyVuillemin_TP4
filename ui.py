@@ -7,14 +7,12 @@ from maya import cmds
 import maya.OpenMayaUI as omui
 from shiboken6 import wrapInstance
 from PySide6.QtCore import Qt, QTimer #Mettre l outil reactif en tout temps.
-from PySide6.QtGui import QColor #Essai de mettre de la couleur sur le gateau.
+from PySide6.QtGui import QColor #Mettre de la couleur sur le gateau.
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
     QLabel,
-    QDoubleSpinBox,
-    QSlider,
     QPushButton,
     QDialog,
     QSpinBox,
@@ -28,6 +26,7 @@ from PySide6.QtWidgets import (
 def maya_main_window():
     pointer = omui.MQtUtil.mainWindow()
     return wrapInstance(int(pointer), QWidget)
+#aide a rester dans maya et fermer proprement
 
 #UI pour generer le gateau------------------------------------------------------------------------------------
 class CakeGeneratorUI(QDialog):
@@ -35,7 +34,6 @@ class CakeGeneratorUI(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Cake Generator")
         self.setMinimumWidth(280)
-        self.setWindowFlags(self.windowFlags() | Qt.WindowStaysOnTopHint) #Mettre la fenetre au dessus de Maya
 
         self.cake_color = (1.0, 1.0, 1.0)#Couleur automatique
         self.cherry_color = (1.0, 1.0, 1.0)
@@ -45,6 +43,7 @@ class CakeGeneratorUI(QDialog):
         self.syncing = False
         self.scene_job = None
 
+        #Garde le live update fluide tout en evitant cmds.delete
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.setInterval(120)
@@ -65,7 +64,8 @@ class CakeGeneratorUI(QDialog):
         self.tier_spin.setValue(3)
         tier_layout.addWidget(tier_label)
         tier_layout.addWidget(self.tier_spin)
-        layout.addLayout(tier_layout)
+
+        layout.addLayout(tier_layout)#insere ligne complete
         #------------------------------------------------------------------------------------------------------------
 
         #Deuxieme section--------------------------------------------------------------------------------------------
@@ -77,12 +77,12 @@ class CakeGeneratorUI(QDialog):
         self.cherry_cb_2 = QCheckBox("Floor 2")
         self.cherry_cb_3 = QCheckBox("Floor 3")
 
-        self.cherry_checkboxes = [self.cherry_cb_1, self.cherry_cb_2, self.cherry_cb_3]
+        self.cherry_checkboxes = [self.cherry_cb_1, self.cherry_cb_2, self.cherry_cb_3]#les 3 cases a cocher d un coup
 
-        for cb in self.cherry_checkboxes:
-            cherry_layout.addWidget(cb)
+        for cb in self.cherry_checkboxes:#en ordre
+            cherry_layout.addWidget(cb) #checkboxe cote a cote
 
-        layout.addLayout(cherry_layout)
+        layout.addLayout(cherry_layout)#apparition
         #----------------------------------------------------------------------------------------------------------------------
 
         #Troisieme section-----------------------------------------------------------------------------------------------------
@@ -97,18 +97,20 @@ class CakeGeneratorUI(QDialog):
         self.candle_spin = QSpinBox()
         self.candle_spin.setRange(1, 12)
         self.candle_spin.setValue(6)
-        self.candle_spin.setEnabled(True)
+        self.candle_spin.setEnabled(True)#active spinbox
 
-        self.candle_cb.toggled.connect(self.candle_spin.setEnabled)
+        self.candle_cb.toggled.connect(self.candle_spin.setEnabled)#si decoche = griser, recoche = actif
 
-        candle_layout.addWidget(self.candle_cb)
-        candle_layout.addWidget(candle_label)
+        candle_layout.addWidget(self.candle_cb)#case a cocher
+        candle_layout.addWidget(candle_label)#etiquette
         candle_layout.addWidget(self.candle_spin)
-        layout.addLayout(candle_layout)
+
+        layout.addLayout(candle_layout)#apparition
         #----------------------------------------------------------------------------------------------------------------------
         
         #Quatrieme section--------------------------------------------------------------------------------------------
         #Couleur------------------------------------------------------------------------------------------------------
+        #Ligne en horizontal avec le label Colors : avec les 3 boutons de chaque objets (Cake, Cherry, Candle)
         color_layout = QHBoxLayout()
         self.cake_color_button = self.color_button("Cake", "cake_color")
         self.cherry_color_button = self.color_button("Cherries", "cherry_color")
@@ -128,6 +130,7 @@ class CakeGeneratorUI(QDialog):
         #-------------------------------------------------------------------------------------------------------------
 
         #Update changement dans window-------------------------------------------------------------------------------
+        #Branche les changements des etages, les bougies et les cerises dans le schedule_update et enregistre dans scriptJob
         self.tier_spin.valueChanged.connect(self.schedule_update)
         self.candle_cb.toggled.connect(self.schedule_update)
         self.candle_spin.valueChanged.connect(self.schedule_update)
@@ -135,40 +138,43 @@ class CakeGeneratorUI(QDialog):
         for cb in self.cherry_checkboxes:
             cb.toggled.connect(self.schedule_update)
 
-        self.scene_job = cmds.scriptJob(event=["NewSceneOpened", self.on_scene_changed])
+        self.scene_job = cmds.scriptJob(event=["NewSceneOpened", self.on_scene_changed])#chaque nouvelle scene, garde le self.scene_job pour supprimer proprement closeEvent()
         #-------------------------------------------------------------------------------------------------------------
 
 
     #----------------------------------------------------------------------------------------------------------------    
-    #Aide a bien placer les checkboxes des cerises-------------------------------------------------------------------
+    #Chaque case son index, garde seulement cases actuellement cocher-------------------------------------------------------------------
     def get_selected_cherry_tiers(self):
         return [
-            index + 1
+            index + 1 #convertit index 0 a 1
             for index, cb in enumerate(self.cherry_checkboxes)
             if cb.isChecked()
         ]   
     #--------------------------------------------------------------------------------------------------------------
     
     #------------------------------------------------------------------------------------------------------------------
-    #Essayer bouton pour mettre de la couleur sur le gateau
+    #Bouton pour mettre de la couleur sur le gateau
+    #Creer un QPushButton avec texte et un attache callback local ==> (pick_color) qui ouvre le selecteur de couleur Qt + met a jour etat outil
     def color_button(self, label, attr_name):
         button = QPushButton(label)
         
         def pick_color():
             initial = QColor(255, 255, 255) #255 = #ffffff ==> Default en blanc.
-            chosen = QColorDialog.getColor(initial, self, f"Choose {label}")
+            chosen = QColorDialog.getColor(initial, self, f"Choose {label}")#titre fenetre
             if chosen.isValid():
                 rgb = (chosen.redF(), chosen.greenF(), chosen.blueF())
                 setattr(self, attr_name, rgb)
                 self.apply_shader_color_if_exists(attr_name)
                 self.schedule_update()
-                button.setToolTip(f"RGB: {rgb[0]:.2f}, {rgb[1]:.2f}, {rgb[2]:.2f}")
+                button.setToolTip(f"RGB: {rgb[0]:.2f}, {rgb[1]:.2f}, {rgb[2]:.2f}")#valeur normaliser (info bulle du bouton couleur pour afficher composant)
 
         button.clicked.connect(pick_color)
         return button
     #---------------------------------------------------------------------------------------------------------------------
 
     #Le bouton por creer le gateau---------------------------------------------------------------------------
+    #Lit les reglages de ui, efface ancienne groupe sils existent et regenere
+    #Apres cliquer le bouton create, on peut faire le ctrl + z une seule fois
     def on_create_clicked(self):
         tiers = self.tier_spin.value()
         edge_margin=0.25
@@ -204,19 +210,19 @@ class CakeGeneratorUI(QDialog):
             cmds.undoInfo(closeChunk=True)
     #--------------------------------------------------------------------------------
 
-
+    #Update----------------------------------------------------------------------------------------------
     def schedule_update(self):
         if not self.syncing:
             self.timer.start()
 
-
+    #Appliquer couleur si il existe-------------------------------------------------------------------------------
     def apply_shader_color_if_exists(self, attr_name):
         shaders = {"cake_color": ("Cake_Cream_MAT", self.cake_color), "cherry_color": ("Cherry_Color_MAT", self.cherry_color), "candle_color": ("Candle_Wax_MAT", self.candle_color),}
         mat, rgb = shaders.get(attr_name, (None, None))
         if mat and cmds.objExists(mat):
             cmds.setAttr(f"{mat}.color", rgb[0], rgb[1], rgb[2], type="double3")
 
-
+    #Scene changer------------------------------------------------------------------------------------------------
     def on_scene_changed(self):
         self.timer.stop()
         self.syncing = True
@@ -225,13 +231,14 @@ class CakeGeneratorUI(QDialog):
         finally:
             self.syncing = False
 
-
+    #Fermer--------------------------------------------------------------------------------------------
     def closeEvent(self, event):
         self.timer.stop()
         if self.scene_job and cmds.scriptJob(exists=self.scene_job):
             cmds.scriptJob(kill=self.scene_job, force=True)
             self.scene_job = None
         super().closeEvent(event)
+        #---------------------------------------------------------------------------------------------
 
 
 
